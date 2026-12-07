@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>keyswap · post-quantum SSH in one command</title>
+<meta name="description" content="npx keyswap swaps old SSH keys for ed25519, turns on post-quantum key exchange (ML-KEM), uploads to GitHub, sets up commit signing and proves it worked.">
+<meta property="og:title" content="keyswap · post-quantum SSH in one command">
+<meta property="og:description" content="Your SSH traffic can be recorded today and decrypted later. Fix it in 15 seconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#050505; --ink:#f2f2ee; --mut:#8c8c86; --line:#1f1f1c; --green:#3ef08a; --red:#ff4d5e; --amber:#ffc53d; --card:#0c0c0b }
+  * { box-sizing:border-box } html { scroll-behavior:smooth }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"IBM Plex Sans",system-ui,sans-serif; -webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px); background-size:44px 44px }
+  .mono, code, pre { font-family:"IBM Plex Mono",ui-monospace,monospace }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 24px }
+  nav { display:flex; justify-content:space-between; align-items:center; padding:22px 0 }
+  .logo { font:700 19px "IBM Plex Mono"; text-decoration:none; color:var(--ink) } .logo b { color:var(--green) }
+  nav a.gh { color:var(--mut); text-decoration:none; font:14px "IBM Plex Mono"; border:1px solid var(--line); padding:8px 12px; border-radius:8px } nav a.gh:hover { color:var(--ink) }
+
+  .hero { display:grid; grid-template-columns: 1fr 1.08fr; gap:40px; align-items:center; padding:50px 0 90px }
+  .tag { font:500 12px "IBM Plex Mono"; color:var(--amber); letter-spacing:1.5px; text-transform:uppercase }
+  h1 { font-size:clamp(40px,5.6vw,70px); line-height:1; letter-spacing:-2px; margin:16px 0 20px; font-weight:700 }
+  h1 .strike { color:var(--mut); position:relative } h1 .strike::after { content:""; position:absolute; left:-2%; right:-2%; top:54%; height:5px; background:var(--red); transform:rotate(-2deg) }
+  .lede { color:#bdbdb6; font-size:19px; line-height:1.55; max-width:520px }
+  .run { margin-top:28px; display:inline-flex; align-items:center; gap:14px; background:#0d0d0c; border:1px solid #2a2a26; border-radius:12px; padding:14px 16px 14px 18px; font:500 20px "IBM Plex Mono" }
+  .run span { color:var(--green) } .run button { background:var(--green); color:#03140a; border:0; border-radius:8px; padding:8px 12px; font:700 13px "IBM Plex Mono"; cursor:pointer }
+  .meta { margin-top:16px; color:var(--mut); font:13px "IBM Plex Mono" }
+
+  .term { background:#0a0a09; border:1px solid #2a2a26; border-radius:14px; box-shadow:0 40px 120px -30px rgba(62,240,138,.18), 0 0 0 1px rgba(255,255,255,.02) inset; overflow:hidden }
+  .term .bar { display:flex; gap:7px; padding:12px 14px; border-bottom:1px solid var(--line); align-items:center }
+  .term .bar i { width:11px; height:11px; border-radius:50%; background:#2a2a26 } .term .bar small { margin-inline-start:auto; color:var(--mut); font:12px "IBM Plex Mono"; cursor:pointer }
+  .term pre { margin:0; padding:18px 18px 22px; font-size:13.2px; line-height:1.62; min-height:520px; white-space:pre-wrap; color:#d6d6cf }
+  .g { color:var(--green) } .r { color:var(--red) } .y { color:var(--amber) } .d { color:#62625d } .b { font-weight:700; color:var(--ink) }
+  .cursor { display:inline-block; width:8px; height:15px; background:var(--green); vertical-align:-2px; animation:blink 1s steps(1) infinite } @keyframes blink { 50% { opacity:0 } }
+
+  section { padding:100px 0; border-top:1px solid var(--line) }
+  h2 { font-size:clamp(30px,4vw,48px); letter-spacing:-1.2px; line-height:1.05; margin:0 0 14px }
+  .sub { color:var(--mut); font-size:18px; max-width:680px; line-height:1.55; margin:0 0 44px }
+
+  /* harvest now decrypt later */
+  .timeline { position:relative; border:1px solid var(--line); border-radius:18px; background:var(--card); padding:34px 28px 28px; overflow:hidden }
+  .tl-track { position:relative; height:120px }
+  .tl-line { position:absolute; left:0; right:0; top:58px; height:2px; background:linear-gradient(90deg,#333 0,#333 100%) }
+  .tl-pt { position:absolute; top:40px; width:200px; transform:translateX(-50%); text-align:center }
+  .tl-pt .dot { width:14px; height:14px; border-radius:50%; margin:11px auto 12px; border:2px solid var(--bg) }
+  .tl-pt b { display:block; font:700 13px "IBM Plex Mono" } .tl-pt span { color:var(--mut); font-size:13px }
+  .tl-pt .when { position:absolute; top:-30px; left:0; right:0; font:12px "IBM Plex Mono"; color:var(--mut) }
+  .packet { position:absolute; top:52px; width:14px; height:14px; border-radius:3px; background:var(--amber); box-shadow:0 0 18px var(--amber); animation:fly 6s linear infinite }
+  @keyframes fly { 0% { left:6%; opacity:0 } 8% { opacity:1 } 45% { left:47%; background:var(--amber) } 55% { left:50%; transform:scale(1.4) } 70% { left:50% } 100% { left:92%; background:var(--red); box-shadow:0 0 22px var(--red) } }
+  .switch { display:flex; gap:8px; margin-top:22px } .switch button { font:500 13px "IBM Plex Mono"; background:#141413; color:var(--mut); border:1px solid #2a2a26; border-radius:8px; padding:8px 12px; cursor:pointer }
+  .switch button.on { color:var(--ink); border-color:var(--green) }
+  .timeline.safe .packet { animation-name:flysafe } .timeline.safe .tl-pt.q b { color:var(--green) }
+  @keyframes flysafe { 0% { left:6%; opacity:0 } 8% { opacity:1 } 45% { left:47% } 55% { left:50%; transform:scale(1.4) } 70% { left:50% } 100% { left:92%; background:var(--green); box-shadow:0 0 22px var(--green) } }
+  .timeline.safe .tl-pt.q .dot { background:var(--green) !important }
+  .verdict { margin-top:14px; font:500 15px "IBM Plex Mono" }
+
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:26px }
+  .card h3 { margin:0 0 6px; font-size:22px } .card .k { font:12px "IBM Plex Mono"; color:var(--mut); text-transform:uppercase; letter-spacing:1px }
+  .card p { color:#bdbdb6; line-height:1.6 } .card ul { margin:12px 0 0; padding-inline-start:18px; color:#bdbdb6; line-height:1.8 }
+  .risk { display:inline-block; font:700 12px "IBM Plex Mono"; padding:4px 9px; border-radius:6px; margin:8px 0 }
+  .risk.now { background:rgba(255,77,94,.12); color:var(--red) } .risk.later { background:rgba(255,197,61,.12); color:var(--amber) }
+  .myth { margin-top:16px; border:1px dashed #3a3a34; border-radius:14px; padding:18px 20px; color:#bdbdb6; line-height:1.6 } .myth b { color:var(--amber) }
+
+  .grades { display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+  .grade { border:1px solid var(--line); border-radius:14px; padding:18px; background:var(--card) }
+  .grade b { font:700 15px "IBM Plex Mono"; display:block; margin-bottom:6px } .grade p { margin:0; color:var(--mut); font-size:14px; line-height:1.5 }
+
+  .safety { display:grid; grid-template-columns:repeat(3,1fr); gap:14px }
+  .safety div { border-inline-start:2px solid var(--green); padding:6px 0 6px 16px } .safety b { display:block; margin-bottom:4px } .safety span { color:var(--mut); line-height:1.55 }
+
+  .cmds { display:grid; grid-template-columns:repeat(2,1fr); gap:10px }
+  .cmd { display:flex; justify-content:space-between; gap:14px; border:1px solid var(--line); background:var(--card); border-radius:12px; padding:14px 16px; align-items:center }
+  .cmd code { color:var(--green); font-size:15px } .cmd span { color:var(--mut); font-size:14px; text-align:end }
+
+  footer { padding:40px 0 60px; color:var(--mut); font:13px "IBM Plex Mono"; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px } footer a { color:var(--ink) }
+  @media (max-width:920px) { .hero, .two, .cmds { grid-template-columns:1fr } .grades { grid-template-columns:1fr 1fr } .safety { grid-template-columns:1fr } .term pre { min-height:420px; font-size:12px } .tl-pt { width:120px } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a class="logo" href="#">key<b>swap</b></a><a class="gh" href="https://github.com/yontanbe/keyswap">★ GitHub</a></nav>
+
+  <div class="hero">
+    <div>
+      <div class="tag">Post-quantum SSH · one command</div>
+      <h1>Your SSH traffic is being <span class="strike">saved</span> harvested.</h1>
+      <p class="lede">Anything recorded today can be decrypted once a quantum computer exists. keyswap turns on post-quantum key exchange, swaps your old keys for ed25519, wires up GitHub, and proves every step with a green PASS.</p>
+      <div class="run"><span>$</span> npx keyswap <button id="copy">copy</button></div>
+      <div class="meta">zero dependencies · Node 18+ · macOS · Linux · nothing deleted · full rollback</div>
+    </div>
+    <div class="term"><div class="bar"><i></i><i></i><i></i><small id="replay">↻ replay</small></div><pre id="screen"></pre></div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Store now. Decrypt later.</h2>
+    <p class="sub">Attackers do not need a quantum computer today. They only need to record your encrypted SSH sessions and wait. The key exchange is what protects that recording.</p>
+    <div class="timeline" id="tl">
+      <div class="tl-track">
+        <div class="tl-line"></div>
+        <div class="tl-pt" style="left:8%"><span class="when">2026</span><div class="dot" style="background:var(--green)"></div><b>You git push</b><span>session encrypted</span></div>
+        <div class="tl-pt" style="left:50%"><span class="when">2026 → 20XX</span><div class="dot" style="background:var(--amber)"></div><b>Traffic recorded</b><span>sits on a disk somewhere</span></div>
+        <div class="tl-pt q" style="left:91%"><span class="when">Q-day</span><div class="dot" style="background:var(--red)"></div><b id="qday">Decrypted</b><span id="qdaysub">classical key exchange falls</span></div>
+        <div class="packet"></div>
+      </div>
+      <div class="switch"><button id="classic" class="on">curve25519 (classical)</button><button id="pq">mlkem768x25519 (post-quantum)</button></div>
+      <div class="verdict" id="tlv"><span class="r">✗</span> Recording opens on Q-day.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What "quantum ready" honestly means.</h2>
+    <p class="sub">SSH has two separate jobs. Only one of them is urgent, and most "check your keys" sites get this backwards.</p>
+    <div class="two">
+      <div class="card"><span class="k">Job 1</span><h3>Key exchange</h3><span class="risk now">RISK: TODAY</span>
+        <p>Encrypts your session. If it is classical, a recording made today can be opened later.</p>
+        <ul><li><code>mlkem768x25519-sha256</code> default since OpenSSH 10.0</li><li><code>sntrup761x25519-sha512</code> available since 9.0</li><li>keyswap prefers them and checks the <b>live</b> GitHub session used one</li></ul></div>
+      <div class="card"><span class="k">Job 2</span><h3>Your key</h3><span class="risk later">RISK: ON Q-DAY</span>
+        <p>Proves who you are at login. A past login cannot be forged after the fact, so this matters later, not now.</p>
+        <ul><li>Replaces DSA, RSA under 3072 and ECDSA with ed25519</li><li>Adds it to GitHub for login and commit signing</li><li>Will add ML-DSA keys when OpenSSH ships them</li></ul></div>
+    </div>
+    <div class="myth"><b>Myth:</b> a bigger key (P-384, RSA 8192) is quantum safe. It is not. Every classical key falls to the same attack. The fix that works today is the key exchange.</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How your keys get graded.</h2>
+    <p class="sub">Run <code class="g">npx keyswap scan</code> for the report only. It exits 1 when something should be fixed, so it works in CI.</p>
+    <div class="grades">
+      <div class="grade"><b class="r">● DSA</b><p>Broken, disabled in modern OpenSSH.</p></div>
+      <div class="grade"><b class="r">● RSA &lt; 3072</b><p>Below the minimum NIST allows after 2030.</p></div>
+      <div class="grade"><b class="y">● RSA 3072+ / ECDSA</b><p>Fine today. ed25519 is faster and safer against implementation bugs.</p></div>
+      <div class="grade"><b class="g">● ed25519 / -sk</b><p>The current OpenSSH default. Hardware keys supported with --hardware.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Built to be run on a real laptop.</h2>
+    <p class="sub">A tool that touches your SSH config has to be boring and reversible.</p>
+    <div class="safety">
+      <div><b>Never deletes a key</b><span>Old keys stay on disk. GitHub cleanup is a separate command and asks per key.</span></div>
+      <div><b>Backs up first</b><span>~/.ssh/config is copied to keyswap-backups before any edit. It only touches its own marked block.</span></div>
+      <div><b>One-command undo</b><span><code>npx keyswap rollback</code> restores the previous config exactly.</span></div>
+      <div><b>Passphrase by default</b><span>ssh-keygen asks you directly. keyswap never sees it.</span></div>
+      <div><b>Proves it worked</b><span>Live session algorithm, real GitHub login, a real signed commit verified with git.</span></div>
+      <div><b>22 tests</b><span>Real ssh-keygen, real ssh -G and real git signing in a sandboxed $HOME on every push.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Commands</h2>
+    <div class="cmds">
+      <div class="cmd"><code>npx keyswap</code><span>scan, plan, Enter, swap, verify</span></div>
+      <div class="cmd"><code>npx keyswap scan --json</code><span>report only, CI friendly</span></div>
+      <div class="cmd"><code>npx keyswap verify</code><span>re-run every check</span></div>
+      <div class="cmd"><code>npx keyswap cleanup</code><span>remove old keys from GitHub</span></div>
+      <div class="cmd"><code>npx keyswap rollback</code><span>restore your ssh config</span></div>
+      <div class="cmd"><code>--hardware</code><span>ed25519-sk on a YubiKey</span></div>
+    </div>
+    <p class="sub" style="margin-top:30px;font-size:15px">Needs the <a style="color:var(--ink)" href="https://cli.github.com">GitHub CLI</a> with key scopes: <code class="g">gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key</code>. On macOS install a current OpenSSH with <code class="g">brew install openssh</code>.</p>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>keyswap · MIT · <a href="https://jonathanai.io">Jonathan AI</a></span><a href="https://github.com/yontanbe/keyswap">github.com/yontanbe/keyswap</a></footer></div>
+
+<script>
+const S = [
+  ["$ ", "g"], ["npx keyswap\n", "b", 45],
+  ["\nYour SSH keys\n", "b"],
+  ["  ● ", "r"], ["id_rsa.pub        RSA 2048    ", ""], ["below the 3072 bit minimum\n", "d"],
+  ["  ● ", "y"], ["id_ecdsa.pub      ECDSA 256   ", ""], ["ed25519 is safer\n", "d"],
+  ["\nKey exchange\n", "b"],
+  ["  ● ", "g"], ["OpenSSH_10.0p2, post-quantum supported\n", ""],
+  ["  ● ", "r"], ["live connection to github.com used curve25519-sha256\n", ""],
+  ["\nPlan\n", "b"],
+  ["  1. Create a new ed25519 key (old keys stay on disk)\n  2. Prefer post-quantum key exchange for github.com\n  3. Update ~/.ssh/config (backed up first)\n  4. Add the key to GitHub for login and signing\n  5. Sign your git commits with the new key\n", ""],
+  ["\nPress Enter to swap, or Ctrl+C to cancel ", "b"], ["⏎\n", "g", 700],
+  ["● ", "g"], ["created ~/.ssh/id_ed25519_keyswap_20261207.pub\n", "", 0, 250],
+  ["● ", "g"], ["updated ~/.ssh/config ", ""], ["(backup saved)\n", "d", 0, 250],
+  ["● ", "g"], ["GitHub authentication key added\n", "", 0, 250],
+  ["● ", "g"], ["GitHub signing key added\n", "", 0, 250],
+  ["● ", "g"], ["git signs commits with the new key\n", "", 0, 250],
+  ["\nVerify\n", "b", 0, 400],
+  ["  PASS ", "g"], ["post-quantum key exchange preferred\n", "", 0, 260],
+  ["  PASS ", "g"], ["live github.com session uses mlkem768x25519-sha256\n", "", 0, 260],
+  ["  PASS ", "g"], ["login to github.com as you\n", "", 0, 260],
+  ["  PASS ", "g"], ["signed commit verifies (Good signature)\n", "", 0, 260],
+  ["  PASS ", "g"], ["GitHub knows the signing key, commits show Verified\n", "", 0, 260],
+  ["\nPASS", "g"], [" all checks passed. ", "b"], ["Done in 14.8s.\n", "d"],
+];
+const screen = document.getElementById("screen");
+let token = 0;
+async function play() {
+  const my = ++token; screen.innerHTML = "";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const [text, cls, typeMs = 0, pause = 30] of S) {
+    if (my !== token) return;
+    await sleep(pause);
+    const el = document.createElement("span"); if (cls) el.className = cls; screen.appendChild(el);
+    if (typeMs) for (const ch of text) { if (my !== token) return; el.textContent += ch; await sleep(typeMs); }
+    else el.textContent = text;
+  }
+  const c = document.createElement("span"); c.className = "cursor"; screen.appendChild(c);
+}
+const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { play(); io.disconnect(); } }); io.observe(screen);
+document.getElementById("replay").onclick = play;
+document.getElementById("copy").onclick = async (e) => { await navigator.clipboard.writeText("npx keyswap"); e.target.textContent = "copied"; setTimeout(() => (e.target.textContent = "copy"), 1400); };
+
+const tl = document.getElementById("tl");
+function mode(safe) {
+  tl.classList.toggle("safe", safe);
+  document.getElementById("classic").classList.toggle("on", !safe); document.getElementById("pq").classList.toggle("on", safe);
+  document.getElementById("qday").textContent = safe ? "Still locked" : "Decrypted";
+  document.getElementById("qdaysub").textContent = safe ? "ML-KEM resists the attack" : "classical key exchange falls";
+  document.getElementById("tlv").innerHTML = safe ? '<span class="g">✓</span> The recording stays useless. That is what keyswap turns on.' : '<span class="r">✗</span> Recording opens on Q-day.';
+}
+document.getElementById("classic").onclick = () => mode(false);
+document.getElementById("pq").onclick = () => mode(true);
+</script>
+</body>
+</html>

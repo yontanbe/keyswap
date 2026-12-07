@@ -6,6 +6,8 @@ Swap your old SSH keys for modern ones and turn on post-quantum SSH key exchange
 npx keyswap
 ```
 
+Website: https://yontanbe.github.io/keyswap/
+
 ```
 Your SSH keys
   ● id_rsa.pub        RSA 2048    below the 3072 bit minimum NIST allows after 2030
