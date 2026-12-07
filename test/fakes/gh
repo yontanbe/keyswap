@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Fake GitHub CLI. State lives in $FAKE_GH_STATE (JSON). Every call is logged.
+import fs from "node:fs";
+const file = process.env.FAKE_GH_STATE;
+const st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { auth: [], signing: [], calls: [], nextId: 1 };
+const a = process.argv.slice(2);
+st.calls.push(a);
+const save = () => fs.writeFileSync(file, JSON.stringify(st, null, 2));
+const scopes = process.env.FAKE_GH_SCOPES ?? "'admin:public_key', 'admin:ssh_signing_key', 'repo'";
+if (a[0] === "auth" && a[1] === "status") {
+  save();
+  if (process.env.FAKE_GH_LOGGED_OUT) { console.error("You are not logged into any GitHub hosts."); process.exit(1); }
+  console.log(`github.com\n  ✓ Logged in to github.com account tester (keyring)\n  - Token scopes: ${scopes}`);
+  process.exit(0);
+}
+if (a[0] === "ssh-key" && a[1] === "add") {
+  const key = fs.readFileSync(a[2], "utf8").trim();
+  const type = a[a.indexOf("--type") + 1];
+  const list = type === "signing" ? st.signing : st.auth;
+  if (list.some((k) => k.key.split(" ").slice(0, 2).join(" ") === key.split(" ").slice(0, 2).join(" "))) { save(); console.error("key is already in use"); process.exit(1); }
+  list.push({ id: st.nextId++, key, title: a[a.indexOf("--title") + 1] });
+  save(); console.log(`✓ Public key added to your account`); process.exit(0);
+}
+if (a[0] === "api") {
+  if (a[1] === "-X" && a[2] === "DELETE") {
+    const [, kind, id] = a[3].match(/user\/(keys|ssh_signing_keys)\/(\d+)/);
+    const k = kind === "keys" ? "auth" : "signing";
+    st[k] = st[k].filter((x) => x.id !== Number(id)); save(); process.exit(0);
+  }
+  save();
+  console.log(JSON.stringify(a[1] === "user/keys" ? st.auth : st.signing));
+  process.exit(0);
+}
+save(); console.error("fake gh: unsupported " + a.join(" ")); process.exit(1);

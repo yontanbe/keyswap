@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Fake ssh for the live GitHub probe only. Everything else goes to the real ssh.
+for arg in "$@"; do
+  if [ "$arg" = "-T" ]; then
+    echo "debug1: kex: algorithm: ${FAKE_SSH_KEX:-mlkem768x25519-sha256}" >&2
+    if [ "${FAKE_SSH_AUTH:-1}" = "1" ]; then
+      echo "Hi tester! You've successfully authenticated, but GitHub does not provide shell access." >&2
+    else
+      echo "git@github.com: Permission denied (publickey)." >&2
+      exit 255
+    fi
+    exit 1
+  fi
+done
+# OpenSSH reads ~/.ssh/config from the passwd home, not $HOME. Point it at the sandbox.
+if [ -f "$HOME/.ssh/config" ] && [ "$1" = "-G" ]; then
+  exec "$REAL_SSH" -F "$HOME/.ssh/config" "$@"
+fi
+if [ "$1" = "-G" ]; then
+  exec "$REAL_SSH" -F /dev/null "$@"
+fi
+exec "$REAL_SSH" "$@"

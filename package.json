@@ -1,0 +1,13 @@
+{
+  "name": "keyswap",
+  "version": "0.1.0",
+  "description": "Swap old SSH keys for ed25519 and turn on post-quantum SSH key exchange in one command. Uploads to GitHub, sets up commit signing, and proves it worked.",
+  "type": "module",
+  "bin": { "keyswap": "bin/keyswap.js" },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["ssh", "post-quantum", "mlkem", "ed25519", "github", "security", "cli"],
+  "license": "MIT",
+  "repository": "github:yontanbe/keyswap"
+}
