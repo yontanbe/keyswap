@@ -3,8 +3,10 @@
 Swap your old SSH keys for modern ones and turn on post-quantum SSH key exchange, in one command. Then prove it worked.
 
 ```bash
-npx keyswap
+npx --yes github:yontanbe/keyswap
 ```
+
+The npm package is coming soon. Until then, run it straight from GitHub as above. In the commands below, use `npx --yes github:yontanbe/keyswap` wherever you see `npx keyswap`.
 
 Website: https://yontanbe.github.io/keyswap/
 
@@ -32,6 +34,13 @@ Verify
   PASS signed commit verifies (Good signature)
   PASS GitHub knows the signing key, commits will show Verified
 ```
+
+## Guides and website
+
+- Website and demo: https://yontanbe.github.io/keyswap/
+- Full guide in English: https://jonathanai.io/blog/keyswap-post-quantum-ssh
+- מדריך מלא בעברית: https://theailazyleader.com/he/blog/keyswap-post-quantum-ssh-guide-hebrew
+- More free tools: https://github.com/yontanbe/free-tools
 
 ## What "quantum ready" means here, honestly
 

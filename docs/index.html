@@ -78,6 +78,7 @@
 
   footer { padding:40px 0 60px; color:var(--mut); font:13px "IBM Plex Mono"; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px } footer a { color:var(--ink) }
   @media (max-width:920px) { .hero, .two, .cmds { grid-template-columns:1fr } .grades { grid-template-columns:1fr 1fr } .safety { grid-template-columns:1fr } .term pre { min-height:420px; font-size:12px } .tl-pt { width:120px } }
+  .run { flex-wrap:wrap; max-width:100%; font-size:16px }
 </style>
 </head>
 <body>
@@ -89,7 +90,7 @@
       <div class="tag">Post-quantum SSH · one command</div>
       <h1>Your SSH traffic is being <span class="strike">saved</span> harvested.</h1>
       <p class="lede">Anything recorded today can be decrypted once a quantum computer exists. keyswap turns on post-quantum key exchange, swaps your old keys for ed25519, wires up GitHub, and proves every step with a green PASS.</p>
-      <div class="run"><span>$</span> npx keyswap <button id="copy">copy</button></div>
+      <div class="run"><span>$</span> npx --yes github:yontanbe/keyswap <button id="copy">copy</button></div>
       <div class="meta">zero dependencies · Node 18+ · macOS · Linux · nothing deleted · full rollback</div>
     </div>
     <div class="term"><div class="bar"><i></i><i></i><i></i><small id="replay">↻ replay</small></div><pre id="screen"></pre></div>
@@ -133,7 +134,7 @@
 <section>
   <div class="wrap">
     <h2>How your keys get graded.</h2>
-    <p class="sub">Run <code class="g">npx keyswap scan</code> for the report only. It exits 1 when something should be fixed, so it works in CI.</p>
+    <p class="sub">Run <code class="g">npx --yes github:yontanbe/keyswap scan</code> for the report only. It exits 1 when something should be fixed, so it works in CI.</p>
     <div class="grades">
       <div class="grade"><b class="r">● DSA</b><p>Broken, disabled in modern OpenSSH.</p></div>
       <div class="grade"><b class="r">● RSA &lt; 3072</b><p>Below the minimum NIST allows after 2030.</p></div>
@@ -150,7 +151,7 @@
     <div class="safety">
       <div><b>Never deletes a key</b><span>Old keys stay on disk. GitHub cleanup is a separate command and asks per key.</span></div>
       <div><b>Backs up first</b><span>~/.ssh/config is copied to keyswap-backups before any edit. It only touches its own marked block.</span></div>
-      <div><b>One-command undo</b><span><code>npx keyswap rollback</code> restores the previous config exactly.</span></div>
+      <div><b>One-command undo</b><span><code>npx --yes github:yontanbe/keyswap rollback</code> restores the previous config exactly.</span></div>
       <div><b>Passphrase by default</b><span>ssh-keygen asks you directly. keyswap never sees it.</span></div>
       <div><b>Proves it worked</b><span>Live session algorithm, real GitHub login, a real signed commit verified with git.</span></div>
       <div><b>22 tests</b><span>Real ssh-keygen, real ssh -G and real git signing in a sandboxed $HOME on every push.</span></div>
@@ -162,22 +163,35 @@
   <div class="wrap">
     <h2>Commands</h2>
     <div class="cmds">
-      <div class="cmd"><code>npx keyswap</code><span>scan, plan, Enter, swap, verify</span></div>
-      <div class="cmd"><code>npx keyswap scan --json</code><span>report only, CI friendly</span></div>
-      <div class="cmd"><code>npx keyswap verify</code><span>re-run every check</span></div>
-      <div class="cmd"><code>npx keyswap cleanup</code><span>remove old keys from GitHub</span></div>
-      <div class="cmd"><code>npx keyswap rollback</code><span>restore your ssh config</span></div>
+      <div class="cmd"><code>npx --yes github:yontanbe/keyswap</code><span>scan, plan, Enter, swap, verify</span></div>
+      <div class="cmd"><code>npx --yes github:yontanbe/keyswap scan --json</code><span>report only, CI friendly</span></div>
+      <div class="cmd"><code>npx --yes github:yontanbe/keyswap verify</code><span>re-run every check</span></div>
+      <div class="cmd"><code>npx --yes github:yontanbe/keyswap cleanup</code><span>remove old keys from GitHub</span></div>
+      <div class="cmd"><code>npx --yes github:yontanbe/keyswap rollback</code><span>restore your ssh config</span></div>
       <div class="cmd"><code>--hardware</code><span>ed25519-sk on a YubiKey</span></div>
     </div>
     <p class="sub" style="margin-top:30px;font-size:15px">Needs the <a style="color:var(--ink)" href="https://cli.github.com">GitHub CLI</a> with key scopes: <code class="g">gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key</code>. On macOS install a current OpenSSH with <code class="g">brew install openssh</code>.</p>
   </div>
 </section>
 
+
+<!-- guides block -->
+<section style="padding:56px 0;border-top:1px solid rgba(127,127,127,.25)">
+  <div style="max-width:1140px;margin:0 auto;padding:0 24px">
+    <h2 style="margin:0 0 8px">The full guide · המדריך המלא</h2>
+    <p style="opacity:.7;margin:0 0 22px">Step by step, in English and in Hebrew.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <a href="https://jonathanai.io/blog/keyswap-post-quantum-ssh" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07)"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">English</small><strong style="font-size:18px">Read the full guide →</strong></a>
+      <a href="https://theailazyleader.com/he/blog/keyswap-post-quantum-ssh-guide-hebrew" dir="rtl" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07);text-align:right"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">עברית</small><strong style="font-size:18px">למדריך המלא בעברית ←</strong></a>
+      <a href="https://yontanbe.github.io/free-tools/" style="display:block;text-decoration:none;color:inherit;border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:20px;background:rgba(127,127,127,.07)"><small style="display:block;opacity:.65;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">More</small><strong style="font-size:18px">All my free tools →</strong></a>
+    </div>
+  </div>
+</section>
 <div class="wrap"><footer><span>keyswap · MIT · <a href="https://jonathanai.io">Jonathan AI</a></span><a href="https://github.com/yontanbe/keyswap">github.com/yontanbe/keyswap</a></footer></div>
 
 <script>
 const S = [
-  ["$ ", "g"], ["npx keyswap\n", "b", 45],
+  ["$ ", "g"], ["npx --yes github:yontanbe/keyswap\n", "b", 45],
   ["\nYour SSH keys\n", "b"],
   ["  ● ", "r"], ["id_rsa.pub        RSA 2048    ", ""], ["below the 3072 bit minimum\n", "d"],
   ["  ● ", "y"], ["id_ecdsa.pub      ECDSA 256   ", ""], ["ed25519 is safer\n", "d"],
@@ -216,7 +230,7 @@ async function play() {
 }
 const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { play(); io.disconnect(); } }); io.observe(screen);
 document.getElementById("replay").onclick = play;
-document.getElementById("copy").onclick = async (e) => { await navigator.clipboard.writeText("npx keyswap"); e.target.textContent = "copied"; setTimeout(() => (e.target.textContent = "copy"), 1400); };
+document.getElementById("copy").onclick = async (e) => { await navigator.clipboard.writeText("npx --yes github:yontanbe/keyswap"); e.target.textContent = "copied"; setTimeout(() => (e.target.textContent = "copy"), 1400); };
 
 const tl = document.getElementById("tl");
 function mode(safe) {
